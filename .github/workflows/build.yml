@@ -4,6 +4,10 @@ jobs:
   build:
     runs-on: macos-15-intel
     timeout-minutes: 360
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "10.9"
+      CFLAGS: "-mmacosx-version-min=10.9"
+      LDFLAGS: "-Wl,-no_fixup_chains"
     steps:
       - uses: actions/checkout@v4
         with:
