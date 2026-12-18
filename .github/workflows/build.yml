@@ -8,19 +8,36 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "10.9"
       CFLAGS: "-mmacosx-version-min=10.9"
       LDFLAGS: "-Wl,-no_fixup_chains"
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
     steps:
       - uses: actions/checkout@v4
         with:
           ref: mavericks
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
       - name: Install tools
         run: |
-          brew install bison flex mingw-w64
+          brew install bison flex mingw-w64 ccache
           echo "$(brew --prefix bison)/bin" >> $GITHUB_PATH
           echo "$(brew --prefix flex)/bin" >> $GITHUB_PATH
       - name: Configure
-        run: ./configure --enable-win64
+        run: ./configure --enable-win64 CC="ccache gcc" CROSSCC="ccache x86_64-w64-mingw32-gcc"
       - name: Build
-        run: make -j4
+        run: make -j$(sysctl -n hw.ncpu)
+      - name: Cache stats
+        if: always()
+        run: ccache -s
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: wine-build
