@@ -1,0 +1,20 @@
+name: build
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-13
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mavericks
+      - name: Install tools
+        run: brew install bison flex mingw-w64
+      - name: Configure
+        run: ./configure --enable-win64
+      - name: Build
+        run: make -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine-build
+          path: .
